@@ -53,7 +53,7 @@ const Login = () => {
       setLoading(true);
 
       const response = await fetch(
-        "http://localhost:8000/api/v1/mock_interview/Login",
+        "https://ai-intreview-a949n5z11-suvendubehera198-1087s-projects.vercel.app/api/v1/mock_interview/Login",
         {
           method: "POST",
           headers: {

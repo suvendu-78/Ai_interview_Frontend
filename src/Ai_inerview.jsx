@@ -2735,7 +2735,8 @@ import {
 } from "lucide-react";
 
 // Change this if your backend runs on another URL.
-const API_URL = "http://localhost:8000";
+const API_URL =
+  "https://ai-intreview-a949n5z11-suvendubehera198-1087s-projects.vercel.app";
 
 // IMPORTANT:
 // If your backend mounts the router at /api/v1 instead of

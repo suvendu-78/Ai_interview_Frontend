@@ -128,7 +128,7 @@ const Head = () => {
     const checkLogin = async () => {
       try {
         const response = await fetch(
-          "http://localhost:8000/api/v1/mock_interview/checkAuth",
+          "https://ai-intreview-a949n5z11-suvendubehera198-1087s-projects.vercel.app/api/v1/mock_interview/checkAuth",
           {
             method: "GET",
             credentials: "include",
