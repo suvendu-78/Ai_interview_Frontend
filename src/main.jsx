@@ -15,6 +15,7 @@ const Performance = lazy(() => import("./userProfile/performans.jsx"));
 const Settings = lazy(() => import("./userProfile/setting.jsx"));
 const Support = lazy(() => import("./userProfile/support.jsx"));
 const Interview = lazy(() => import("./Ai_inerview.jsx"));
+const OTPVerification = lazy(() => import("./UserAutho/otpverification.jsx"));
 import Home from "./Home.jsx";
 
 const Root = createBrowserRouter([
@@ -73,6 +74,10 @@ const Root = createBrowserRouter([
       {
         path: "/Interview",
         element: <Interview />,
+      },
+      {
+        path: "/OTPVerification",
+        element: <OTPVerification />,
       },
     ],
   },

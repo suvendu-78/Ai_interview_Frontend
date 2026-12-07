@@ -91,7 +91,11 @@ const Login = () => {
 
       // Redirect after clicking OK
       if (popup.isConfirmed) {
-        navigate("/Dashboard");
+        navigate("/OTPVerification", {
+          state: {
+            email: email,
+          },
+        });
       }
     } catch (error) {
       console.error("Login Error:", error);
