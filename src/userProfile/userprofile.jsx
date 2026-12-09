@@ -1,5 +1,6 @@
 import React from "react";
-import { NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import Sidebar from "./sidebar.jsx";
 
 import {
@@ -28,6 +29,26 @@ const Dashboard = ({
   onStartInterview,
   onLogout,
 }) => {
+  const [info, setInfo] = useState([]);
+  const location = useLocation();
+  const email = location?.state?.email;
+  const data1 = async () => {
+    const response = await fetch(
+      `https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview/userdata`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+      },
+    );
+    setInfo(response);
+  };
+  useEffect(() => {
+    data1();
+  }, []);
+  console.log(info);
   const formatDate = (date) => {
     if (!date) return "Date unavailable";
 
