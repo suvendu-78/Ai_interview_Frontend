@@ -612,7 +612,7 @@ const OTPVerification = () => {
       setTimerActive(false);
       setOtpSent(false);
 
-      navigate("/login", {
+      navigate("/Dashboard", {
         state: {
           email,
           verified: true,
