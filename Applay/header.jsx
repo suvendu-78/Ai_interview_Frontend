@@ -112,8 +112,9 @@ import { ArrowRight, Menu, X, UserRound } from "lucide-react";
 
 const Head = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isChecking, setIsChecking] = useState(true);
+  const [isLoggedIn, setIsLoggedIn] = useState(
+    Boolean(sessionStorage.getItem("userEmail")),
+  );
 
   const location = useLocation();
 
@@ -125,36 +126,11 @@ const Head = () => {
   ];
 
   useEffect(() => {
-    const checkLogin = async () => {
-      try {
-        const response = await fetch(
-          "https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview/checkAuth",
-          {
-            method: "GET",
-            credentials: "include",
-          },
-        );
-
-        const result = await response.json();
-
-        console.log("Auth Status:", response.status);
-        console.log("Auth Response:", result);
-
-        setIsLoggedIn(response.ok && result.success);
-      } catch (error) {
-        console.log("Login Verification Error:", error);
-        setIsLoggedIn(false);
-      } finally {
-        setIsChecking(false);
-      }
-    };
-
-    checkLogin();
+    setIsLoggedIn(Boolean(sessionStorage.getItem("userEmail")));
   }, [location.pathname]);
 
   const linkStyle = ({ isActive }) =>
-    `relative py-2 text-[15px] font-medium transition-all duration-200
-    ${
+    `relative py-2 text-[15px] font-medium transition-all duration-200 ${
       isActive
         ? "text-blue-600 after:absolute after:bottom-[-12px] after:left-0 after:w-full after:h-[2px] after:bg-blue-600"
         : "text-gray-700 hover:text-black"
@@ -184,7 +160,7 @@ const Head = () => {
         </div>
 
         <div className="hidden md:flex items-center gap-3">
-          {!isChecking && isLoggedIn && (
+          {isLoggedIn && (
             <NavLink
               to="/Dashboard"
               title="My Account"
@@ -222,9 +198,7 @@ const Head = () => {
                 onClick={() => setIsOpen(false)}
                 className={({ isActive }) =>
                   `font-medium transition ${
-                    isActive
-                      ? "text-blue-600"
-                      : "text-gray-700 hover:text-black"
+                    isActive ? "text-blue-600" : "text-gray-700"
                   }`
                 }
               >
@@ -232,7 +206,7 @@ const Head = () => {
               </NavLink>
             ))}
 
-            {!isChecking && isLoggedIn && (
+            {isLoggedIn && (
               <NavLink
                 to="/Dashboard"
                 onClick={() => setIsOpen(false)}
