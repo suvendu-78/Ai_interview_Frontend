@@ -427,6 +427,8 @@ import {
 const API =
   "https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview";
 
+const OTP_DURATION = 300;
+
 const OTPVerification = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -436,6 +438,7 @@ const OTPVerification = () => {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [timeLeft, setTimeLeft] = useState(0);
   const [timerActive, setTimerActive] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [message, setMessage] = useState("");
@@ -444,7 +447,7 @@ const OTPVerification = () => {
   const inputRefs = useRef([]);
   const initialized = useRef(false);
 
-  const isExpired = timeLeft <= 0;
+  const isExpired = otpSent && timeLeft <= 0;
 
   const formatTime = (seconds) => {
     const minutes = Math.floor(seconds / 60);
@@ -455,40 +458,12 @@ const OTPVerification = () => {
     ).padStart(2, "0")}`;
   };
 
-  const getOTPttl = async () => {
-    const response = await fetch(`${API}/OTP_ttl`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ email }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok || data.success === false) {
-      throw new Error(data.message || "Unable to get OTP expiry time");
-    }
-
-    const ttl = Number(data.ttl ?? data.data?.ttl ?? data.remainingTTL);
-
-    if (!Number.isFinite(ttl) || ttl <= 0) {
-      setTimeLeft(0);
-      setTimerActive(false);
-      throw new Error("OTP expired. Please request a new OTP.");
-    }
-
-    setTimeLeft(ttl);
-    setTimerActive(true);
-
-    return ttl;
-  };
-
   const generateOTP = async () => {
     setError("");
     setMessage("");
     setTimerActive(false);
     setTimeLeft(0);
+    setOtpSent(false);
 
     try {
       const response = await fetch(`${API}/otpgen`, {
@@ -505,13 +480,17 @@ const OTPVerification = () => {
         throw new Error(data.message || "Failed to send OTP");
       }
 
-      await getOTPttl();
-
       setOtp(["", "", "", "", "", ""]);
 
-      inputRefs.current[0]?.focus();
+      setTimeLeft(OTP_DURATION);
+      setOtpSent(true);
+      setTimerActive(true);
 
       setMessage("OTP sent successfully to your email.");
+
+      setTimeout(() => {
+        inputRefs.current[0]?.focus();
+      }, 100);
     } catch (err) {
       setError(err.message || "Failed to send OTP");
     }
@@ -555,9 +534,10 @@ const OTPVerification = () => {
   }, [timeLeft, timerActive]);
 
   const handleChange = (value, index) => {
-    if (!/^\d*$/.test(value) || isExpired) return;
+    if (!/^\d*$/.test(value) || isExpired || !otpSent) return;
 
     const updatedOtp = [...otp];
+
     updatedOtp[index] = value.slice(-1);
 
     setOtp(updatedOtp);
@@ -572,7 +552,7 @@ const OTPVerification = () => {
   const handlePaste = (e) => {
     e.preventDefault();
 
-    if (isExpired) return;
+    if (isExpired || !otpSent) return;
 
     const pastedValue = e.clipboardData
       .getData("text")
@@ -597,7 +577,7 @@ const OTPVerification = () => {
   const handleSubmit = async () => {
     const enteredOTP = otp.join("");
 
-    if (isExpired) {
+    if (!otpSent || isExpired) {
       setError("OTP has expired. Please request a new OTP.");
       return;
     }
@@ -630,7 +610,7 @@ const OTPVerification = () => {
       }
 
       setTimerActive(false);
-      setMessage("Email verified successfully!");
+      setOtpSent(false);
 
       navigate("/login", {
         state: {
@@ -646,13 +626,15 @@ const OTPVerification = () => {
   };
 
   const handleResend = async () => {
-    if (resending || timeLeft > 0) return;
+    if (resending || !isExpired) return;
 
     setResending(true);
 
-    await generateOTP();
-
-    setResending(false);
+    try {
+      await generateOTP();
+    } finally {
+      setResending(false);
+    }
   };
 
   return (
@@ -740,19 +722,26 @@ const OTPVerification = () => {
 
             <div
               className={`mt-8 flex items-center justify-between gap-3 rounded-2xl border p-4 sm:p-5 ${
-                isExpired
-                  ? "border-red-200 bg-red-50"
-                  : timeLeft <= 60
-                    ? "border-orange-200 bg-orange-50"
-                    : "border-blue-100 bg-blue-50"
+                !otpSent
+                  ? "border-blue-100 bg-blue-50"
+                  : isExpired
+                    ? "border-red-200 bg-red-50"
+                    : timeLeft <= 60
+                      ? "border-orange-200 bg-orange-50"
+                      : "border-blue-100 bg-blue-50"
               }`}
             >
               <div className="flex items-center gap-3">
-                {isExpired ? (
-                  <AlertCircle size={25} className="shrink-0 text-red-600" />
+                {!otpSent || isExpired ? (
+                  <AlertCircle
+                    size={23}
+                    className={`shrink-0 ${
+                      isExpired ? "text-red-600" : "text-blue-600"
+                    }`}
+                  />
                 ) : (
                   <Clock
-                    size={25}
+                    size={23}
                     className={`shrink-0 ${
                       timeLeft <= 60 ? "text-orange-600" : "text-blue-600"
                     }`}
@@ -762,34 +751,44 @@ const OTPVerification = () => {
                 <div className="text-left">
                   <p
                     className={`font-bold ${
-                      isExpired
-                        ? "text-red-700"
-                        : timeLeft <= 60
-                          ? "text-orange-700"
-                          : "text-blue-800"
+                      !otpSent
+                        ? "text-blue-700"
+                        : isExpired
+                          ? "text-red-700"
+                          : timeLeft <= 60
+                            ? "text-orange-700"
+                            : "text-blue-800"
                     }`}
                   >
-                    {isExpired ? "OTP Expired" : "Time Remaining"}
+                    {!otpSent
+                      ? "Sending OTP"
+                      : isExpired
+                        ? "OTP Expired"
+                        : "Time Remaining"}
                   </p>
 
                   <p className="mt-1 text-xs text-slate-500">
-                    {isExpired
-                      ? "Request a new verification code"
-                      : "Your OTP will expire soon"}
+                    {!otpSent
+                      ? "Please wait..."
+                      : isExpired
+                        ? "Request a new verification code"
+                        : "Your OTP will expire soon"}
                   </p>
                 </div>
               </div>
 
               <span
-                className={`text-2xl font-extrabold tabular-nums sm:text-3xl ${
-                  isExpired
-                    ? "text-red-600"
-                    : timeLeft <= 60
-                      ? "text-orange-600"
-                      : "text-blue-700"
+                className={`text-xl font-bold tabular-nums sm:text-2xl ${
+                  !otpSent
+                    ? "text-blue-600"
+                    : isExpired
+                      ? "text-red-600"
+                      : timeLeft <= 60
+                        ? "text-orange-600"
+                        : "text-blue-700"
                 }`}
               >
-                {formatTime(timeLeft)}
+                {otpSent ? formatTime(timeLeft) : "--:--"}
               </span>
             </div>
 
@@ -803,7 +802,7 @@ const OTPVerification = () => {
                   autoComplete={index === 0 ? "one-time-code" : "off"}
                   maxLength={1}
                   value={digit}
-                  disabled={isExpired || loading}
+                  disabled={!otpSent || isExpired || loading}
                   onChange={(e) => handleChange(e.target.value, index)}
                   onPaste={handlePaste}
                   onKeyDown={(e) => {
@@ -840,7 +839,9 @@ const OTPVerification = () => {
 
             <button
               onClick={handleSubmit}
-              disabled={otp.join("").length !== 6 || loading || isExpired}
+              disabled={
+                otp.join("").length !== 6 || loading || !otpSent || isExpired
+              }
               className="mt-8 flex w-full items-center justify-center gap-3 rounded-xl bg-blue-600 py-4 font-semibold text-white shadow-lg shadow-blue-200 transition-all hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? "Verifying..." : "Verify OTP"}
@@ -853,10 +854,12 @@ const OTPVerification = () => {
                 className={timerActive ? "text-blue-600" : "text-red-500"}
               />
 
-              {timerActive ? (
+              {!otpSent ? (
+                <span>Sending verification code...</span>
+              ) : timerActive ? (
                 <span>
                   OTP expires in{" "}
-                  <span className="font-bold text-blue-600">
+                  <span className="font-semibold text-blue-600">
                     {formatTime(timeLeft)}
                   </span>
                 </span>
@@ -865,17 +868,19 @@ const OTPVerification = () => {
               )}
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-sm text-slate-600">
-              <span>Didn't receive the code?</span>
+            {isExpired && (
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-sm text-slate-600">
+                <span>Didn't receive the code?</span>
 
-              <button
-                onClick={handleResend}
-                disabled={resending || timeLeft > 0}
-                className="font-semibold text-blue-600 hover:text-blue-800 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {resending ? "Sending..." : "Resend OTP"}
-              </button>
-            </div>
+                <button
+                  onClick={handleResend}
+                  disabled={resending}
+                  className="font-semibold text-blue-600 hover:text-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {resending ? "Sending..." : "Resend OTP"}
+                </button>
+              </div>
+            )}
 
             <div className="mt-8 border-t border-slate-100 pt-6">
               <div className="flex items-center justify-center gap-2 text-sm text-slate-500">
