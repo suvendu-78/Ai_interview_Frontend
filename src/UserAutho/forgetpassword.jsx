@@ -31,7 +31,7 @@ const ForgotPassword = () => {
 
     try {
       const response = await fetch(
-        "https://ai-intreview-a949n5z11-suvendubehera198-1087s-projects.vercel.app/api/v1/mock_interview/Forget_Password",
+        "https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview/Forget_Password",
         {
           method: "POST",
           headers: {

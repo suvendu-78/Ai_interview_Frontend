@@ -53,7 +53,7 @@ const Login = () => {
       setLoading(true);
 
       const response = await fetch(
-        "https://ai-intreview-a949n5z11-suvendubehera198-1087s-projects.vercel.app/api/v1/mock_interview/Login",
+        "https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview/Login",
         {
           method: "POST",
           headers: {

@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 const API =
-  "https://ai-intreview-a949n5z11-suvendubehera198-1087s-projects.vercel.app/api/v1/mock_interview";
+  "https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview";
 
 const OTPVerification = () => {
   const location = useLocation();
