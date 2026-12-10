@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Link,
   useNavigate,
@@ -16,8 +16,6 @@ import {
   ShieldCheck,
   CheckCircle2,
   KeyRound,
-  Clock,
-  AlertCircle,
 } from "lucide-react";
 
 const ResetPassword = () => {
@@ -33,34 +31,6 @@ const ResetPassword = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const [remainingTime, setRemainingTime] = useState(300);
-
-  const isExpired = remainingTime <= 0;
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setRemainingTime((previousTime) => {
-        if (previousTime <= 1) {
-          clearInterval(timer);
-          return 0;
-        }
-
-        return previousTime - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, []);
-
-  const formatTime = (seconds) => {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-
-    return `${String(minutes).padStart(2, "0")}:${String(
-      remainingSeconds,
-    ).padStart(2, "0")}`;
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -69,16 +39,6 @@ const ResetPassword = () => {
         icon: "error",
         title: "Invalid Reset Link",
         text: "Your password reset link is invalid or incomplete. Please request a new link.",
-        confirmButtonColor: "#155dfc",
-      });
-      return;
-    }
-
-    if (isExpired) {
-      Swal.fire({
-        icon: "error",
-        title: "Reset Link Expired",
-        text: "Your password reset link has expired. Please request a new reset link.",
         confirmButtonColor: "#155dfc",
       });
       return;
@@ -218,19 +178,6 @@ const ResetPassword = () => {
                 </span>
               </div>
             </div>
-
-            <div className="mt-12 rounded-2xl border border-blue-400/30 bg-white/10 p-6">
-              <div className="flex items-center gap-3">
-                <Clock size={24} className="text-blue-300" />
-                <span className="font-semibold text-lg">
-                  Secure Password Reset
-                </span>
-              </div>
-              <p className="text-blue-100 mt-3 leading-relaxed">
-                Your password reset link is valid for only 5 minutes. Complete
-                the process before the timer expires.
-              </p>
-            </div>
           </div>
         </div>
 
@@ -252,7 +199,7 @@ const ResetPassword = () => {
               Back to Login
             </Link>
 
-            <div className="mt-10 mb-7">
+            <div className="mt-10 mb-9">
               <h2 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-[#080d18] tracking-tight leading-tight">
                 Set New Password
               </h2>
@@ -271,63 +218,6 @@ const ResetPassword = () => {
               )}
             </div>
 
-            <div
-              className={`mb-7 rounded-2xl border p-5 flex items-center justify-between gap-4 ${
-                isExpired
-                  ? "bg-red-50 border-red-200"
-                  : remainingTime <= 60
-                    ? "bg-orange-50 border-orange-200"
-                    : "bg-blue-50 border-blue-100"
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                {isExpired ? (
-                  <AlertCircle size={26} className="text-red-600 shrink-0" />
-                ) : (
-                  <Clock
-                    size={26}
-                    className={
-                      remainingTime <= 60
-                        ? "text-orange-600 shrink-0"
-                        : "text-blue-600 shrink-0"
-                    }
-                  />
-                )}
-
-                <div>
-                  <p
-                    className={`font-bold text-sm sm:text-base ${
-                      isExpired
-                        ? "text-red-700"
-                        : remainingTime <= 60
-                          ? "text-orange-700"
-                          : "text-blue-800"
-                    }`}
-                  >
-                    {isExpired ? "Reset Link Expired" : "Time Remaining"}
-                  </p>
-
-                  <p className="text-xs sm:text-sm text-gray-500 mt-1">
-                    {isExpired
-                      ? "Please request a new reset link."
-                      : "Complete your password reset before expiry."}
-                  </p>
-                </div>
-              </div>
-
-              <div
-                className={`text-2xl sm:text-3xl font-extrabold tabular-nums tracking-wider ${
-                  isExpired
-                    ? "text-red-600"
-                    : remainingTime <= 60
-                      ? "text-orange-600"
-                      : "text-blue-700"
-                }`}
-              >
-                {formatTime(remainingTime)}
-              </div>
-            </div>
-
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="h-[72px] sm:h-[87px] w-full border border-gray-200 rounded-2xl flex items-center gap-4 px-5 sm:px-7 shadow-sm focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10 transition-all">
                 <Lock size={25} className="text-gray-600 shrink-0" />
@@ -339,8 +229,7 @@ const ResetPassword = () => {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   minLength={8}
-                  disabled={isExpired || loading}
-                  className="w-full h-full outline-none border-none bg-transparent text-gray-800 text-base sm:text-xl placeholder:text-gray-400 disabled:opacity-50"
+                  className="w-full h-full outline-none border-none bg-transparent text-gray-800 text-base sm:text-xl placeholder:text-gray-400"
                 />
 
                 <button
@@ -348,7 +237,6 @@ const ResetPassword = () => {
                   onClick={() => setShowPassword(!showPassword)}
                   className="text-gray-500 hover:text-blue-600 transition shrink-0"
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  disabled={isExpired}
                 >
                   {showPassword ? <EyeOff size={23} /> : <Eye size={23} />}
                 </button>
@@ -364,8 +252,7 @@ const ResetPassword = () => {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
                   minLength={8}
-                  disabled={isExpired || loading}
-                  className="w-full h-full outline-none border-none bg-transparent text-gray-800 text-base sm:text-xl placeholder:text-gray-400 disabled:opacity-50"
+                  className="w-full h-full outline-none border-none bg-transparent text-gray-800 text-base sm:text-xl placeholder:text-gray-400"
                 />
 
                 <button
@@ -375,7 +262,6 @@ const ResetPassword = () => {
                   aria-label={
                     showConfirmPassword ? "Hide password" : "Show password"
                   }
-                  disabled={isExpired}
                 >
                   {showConfirmPassword ? (
                     <EyeOff size={23} />
@@ -387,18 +273,13 @@ const ResetPassword = () => {
 
               <button
                 type="submit"
-                disabled={loading || isExpired}
-                className="w-full h-[72px] sm:h-[82px] rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white text-lg sm:text-xl font-bold flex items-center justify-center gap-4 shadow-lg shadow-blue-600/15 hover:shadow-blue-600/30 hover:-translate-y-1 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                disabled={loading}
+                className="w-full h-[72px] sm:h-[82px] rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white text-lg sm:text-xl font-bold flex items-center justify-center gap-4 shadow-lg shadow-blue-600/15 hover:shadow-blue-600/30 hover:-translate-y-1 transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none"
               >
                 {loading ? (
                   <>
                     <span className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
                     Updating Password...
-                  </>
-                ) : isExpired ? (
-                  <>
-                    <AlertCircle size={24} />
-                    Link Expired
                   </>
                 ) : (
                   <>
@@ -408,20 +289,6 @@ const ResetPassword = () => {
                 )}
               </button>
             </form>
-
-            {isExpired && (
-              <div className="mt-5 p-5 rounded-2xl bg-red-50 border border-red-100 text-center">
-                <p className="text-red-700 font-semibold">
-                  Your 5-minute reset session has expired.
-                </p>
-                <Link
-                  to="/ForgotPassword"
-                  className="inline-block mt-3 text-blue-600 font-bold hover:text-blue-800"
-                >
-                  Request a New Reset Link
-                </Link>
-              </div>
-            )}
 
             <div className="mt-7 p-5 sm:p-6 rounded-3xl bg-blue-50 flex items-center gap-5">
               <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white shrink-0">
