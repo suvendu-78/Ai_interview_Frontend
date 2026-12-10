@@ -110,11 +110,13 @@ import React, { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { ArrowRight, Menu, X, UserRound } from "lucide-react";
 
+const API =
+  "https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview";
+
 const Head = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(
-    Boolean(sessionStorage.getItem("userEmail")),
-  );
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
 
   const location = useLocation();
 
@@ -125,20 +127,33 @@ const Head = () => {
     { name: "FAQ", path: "/faq" },
   ];
 
-  const data = async () => {
-    const resp = await fetch(
-      "https://https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview/checkAuth",
-      {
+  const checkAuth = async () => {
+    try {
+      const response = await fetch(`${API}/checkAuth`, {
         method: "GET",
-      },
-    );
-    console.log(resp);
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      const result = await response.json();
+
+      if (response.ok && result.success === true) {
+        setIsLoggedIn(true);
+      } else {
+        setIsLoggedIn(false);
+      }
+    } catch (error) {
+      console.error("Authentication check failed:", error);
+      setIsLoggedIn(false);
+    } finally {
+      setCheckingAuth(false);
+    }
   };
+
   useEffect(() => {
-    data();
-  }, []);
-  useEffect(() => {
-    setIsLoggedIn(Boolean(sessionStorage.getItem("userEmail")));
+    checkAuth();
   }, [location.pathname]);
 
   const linkStyle = ({ isActive }) =>
@@ -172,7 +187,7 @@ const Head = () => {
         </div>
 
         <div className="hidden md:flex items-center gap-3">
-          {isLoggedIn && (
+          {!checkingAuth && isLoggedIn && (
             <NavLink
               to="/Dashboard"
               title="My Account"
@@ -186,7 +201,12 @@ const Head = () => {
             to={isLoggedIn ? "/Dashboard" : "/signup"}
             className="bg-black text-white px-6 py-3 rounded-full flex items-center gap-2 text-sm font-semibold hover:bg-gray-800 transition-all duration-200"
           >
-            Get Started
+            {checkingAuth
+              ? "Loading..."
+              : isLoggedIn
+                ? "My Dashboard"
+                : "Get Started"}
+
             <ArrowRight size={17} />
           </NavLink>
         </div>
@@ -218,7 +238,7 @@ const Head = () => {
               </NavLink>
             ))}
 
-            {isLoggedIn && (
+            {!checkingAuth && isLoggedIn && (
               <NavLink
                 to="/Dashboard"
                 onClick={() => setIsOpen(false)}
@@ -234,7 +254,12 @@ const Head = () => {
               onClick={() => setIsOpen(false)}
               className="bg-black text-white px-5 py-3 rounded-full flex items-center justify-center gap-2 font-semibold"
             >
-              Get Started
+              {checkingAuth
+                ? "Loading..."
+                : isLoggedIn
+                  ? "My Dashboard"
+                  : "Get Started"}
+
               <ArrowRight size={17} />
             </NavLink>
           </div>
