@@ -125,6 +125,18 @@ const Head = () => {
     { name: "FAQ", path: "/faq" },
   ];
 
+  const data = async () => {
+    const resp = await fetch(
+      "https://https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview/checkAuth",
+      {
+        method: "GET",
+      },
+    );
+    console.log(resp);
+  };
+  useEffect(() => {
+    data();
+  }, []);
   useEffect(() => {
     setIsLoggedIn(Boolean(sessionStorage.getItem("userEmail")));
   }, [location.pathname]);
