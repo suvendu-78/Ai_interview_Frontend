@@ -17,7 +17,7 @@ const Sidebar = ({ onLogout }) => {
   const handleLogout = async () => {
     try {
       const response = await fetch(
-        "https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview/api/v1/mock_interview/logout",
+        "https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview/logout",
         {
           method: "POST",
           credentials: "include",
