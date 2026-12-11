@@ -410,7 +410,6 @@
 // };
 
 // export default OTPVerification;
-
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -443,12 +442,13 @@ const OTPVerification = () => {
   const [resending, setResending] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [userdata, setUserData] = useState([]);
+
   const inputRefs = useRef([]);
   const initialized = useRef(false);
 
   const isExpired = otpSent && timeLeft <= 0;
 
+  // Format timer
   const formatTime = (seconds) => {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
@@ -458,6 +458,7 @@ const OTPVerification = () => {
     ).padStart(2, "0")}`;
   };
 
+  // Generate OTP
   const generateOTP = async () => {
     setError("");
     setMessage("");
@@ -496,6 +497,7 @@ const OTPVerification = () => {
     }
   };
 
+  // Generate OTP when page loads
   useEffect(() => {
     if (!email) {
       navigate("/login", { replace: true });
@@ -509,6 +511,7 @@ const OTPVerification = () => {
     generateOTP();
   }, [email]);
 
+  // OTP countdown timer
   useEffect(() => {
     if (!timerActive) return;
 
@@ -525,6 +528,7 @@ const OTPVerification = () => {
     return () => clearInterval(timer);
   }, [timerActive]);
 
+  // Detect OTP expiry
   useEffect(() => {
     if (timeLeft === 0 && timerActive) {
       setTimerActive(false);
@@ -533,6 +537,7 @@ const OTPVerification = () => {
     }
   }, [timeLeft, timerActive]);
 
+  // Handle OTP input
   const handleChange = (value, index) => {
     if (!/^\d*$/.test(value) || isExpired || !otpSent) return;
 
@@ -549,6 +554,7 @@ const OTPVerification = () => {
     }
   };
 
+  // Handle paste OTP
   const handlePaste = (e) => {
     e.preventDefault();
 
@@ -574,25 +580,11 @@ const OTPVerification = () => {
     inputRefs.current[Math.min(pastedValue.length, 5)]?.focus();
   };
 
+  // Verify OTP and fetch user data
   const handleSubmit = async () => {
-    //userdata|
-    const info1 = await fetch(
-      "https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview/userdata",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email }),
-      },
-    );
-
-    if (info1.ok) {
-      console.log("no response get ");
-    }
-    setUserData(info1.data);
     const enteredOTP = otp.join("");
 
+    // Validate OTP before API requests
     if (!otpSent || isExpired) {
       setError("OTP has expired. Please request a new OTP.");
       return;
@@ -608,7 +600,8 @@ const OTPVerification = () => {
     setMessage("");
 
     try {
-      const response = await fetch(`${API}/OTP_Verification`, {
+      // STEP 1: Verify OTP
+      const verifyResponse = await fetch(`${API}/OTP_Verification`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -620,20 +613,44 @@ const OTPVerification = () => {
         }),
       });
 
-      const data = await response.json();
+      const verifyData = await verifyResponse.json();
 
-      if (!response.ok || data.success === false) {
-        throw new Error(data.message || "Invalid OTP");
+      if (!verifyResponse.ok || verifyData.success === false) {
+        throw new Error(verifyData.message || "Invalid OTP");
       }
 
+      // STEP 2: Fetch user data after successful OTP verification
+      const userResponse = await fetch(`${API}/userdata`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ email }),
+      });
+
+      const userResult = await userResponse.json();
+
+      if (!userResponse.ok || userResult.success === false) {
+        throw new Error(userResult.message || "Unable to fetch user data");
+      }
+
+      const userData = userResult.data;
+
+      if (!userData) {
+        throw new Error("User data was not returned by the server");
+      }
+
+      // STEP 3: Stop timer
       setTimerActive(false);
       setOtpSent(false);
 
+      // STEP 4: Navigate to Dashboard with user data
       navigate("/Dashboard", {
         state: {
           email,
           verified: true,
-          userdata: userdata,
+          userdata: userData,
         },
       });
     } catch (err) {
@@ -643,6 +660,7 @@ const OTPVerification = () => {
     }
   };
 
+  // Resend OTP
   const handleResend = async () => {
     if (resending || !isExpired) return;
 
@@ -654,7 +672,7 @@ const OTPVerification = () => {
       setResending(false);
     }
   };
-  console.log(userdata);
+
   return (
     <div className="min-h-screen bg-[#f4f7ff] px-4 py-8">
       <nav className="mx-auto flex max-w-7xl items-center justify-between">
@@ -672,6 +690,7 @@ const OTPVerification = () => {
       </nav>
 
       <div className="mx-auto mt-12 grid max-w-6xl overflow-hidden rounded-3xl bg-white shadow-[0_15px_50px_rgba(37,99,235,0.12)] lg:grid-cols-2">
+        {/* Left Section */}
         <div className="hidden min-h-[600px] items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-12 lg:flex">
           <div className="text-center">
             <div className="mx-auto flex h-64 w-64 items-center justify-center rounded-full bg-blue-100">
@@ -716,6 +735,7 @@ const OTPVerification = () => {
           </div>
         </div>
 
+        {/* Right Section */}
         <div className="flex flex-col justify-center px-6 py-14 sm:px-12 lg:px-14">
           <div className="mx-auto w-full max-w-md">
             <div className="mb-6 flex justify-center">
@@ -738,6 +758,7 @@ const OTPVerification = () => {
               </p>
             </div>
 
+            {/* Timer Card */}
             <div
               className={`mt-8 flex items-center justify-between gap-3 rounded-2xl border p-4 sm:p-5 ${
                 !otpSent
@@ -810,6 +831,7 @@ const OTPVerification = () => {
               </span>
             </div>
 
+            {/* OTP Inputs */}
             <div className="mt-10 flex justify-center gap-2 sm:gap-3">
               {otp.map((digit, index) => (
                 <input
@@ -843,18 +865,21 @@ const OTPVerification = () => {
               ))}
             </div>
 
+            {/* Error Message */}
             {error && (
               <p className="mt-4 text-center text-sm font-medium text-red-500">
                 {error}
               </p>
             )}
 
+            {/* Success Message */}
             {message && (
               <p className="mt-4 text-center text-sm font-medium text-green-600">
                 {message}
               </p>
             )}
 
+            {/* Verify Button */}
             <button
               onClick={handleSubmit}
               disabled={
@@ -866,6 +891,7 @@ const OTPVerification = () => {
               {!loading && <ArrowRight size={20} />}
             </button>
 
+            {/* OTP Status */}
             <div className="mt-5 flex items-center justify-center gap-2 text-sm text-slate-500">
               <RefreshCw
                 size={17}
@@ -886,6 +912,7 @@ const OTPVerification = () => {
               )}
             </div>
 
+            {/* Resend OTP */}
             {isExpired && (
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-sm text-slate-600">
                 <span>Didn't receive the code?</span>
@@ -900,6 +927,7 @@ const OTPVerification = () => {
               </div>
             )}
 
+            {/* Support */}
             <div className="mt-8 border-t border-slate-100 pt-6">
               <div className="flex items-center justify-center gap-2 text-sm text-slate-500">
                 <HelpCircle size={17} />
