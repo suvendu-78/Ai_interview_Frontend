@@ -32,6 +32,8 @@ const Dashboard = ({
   const [info, setInfo] = useState([]);
   const location = useLocation();
   const email = location?.state?.email;
+  const userdata = location?.state?.userdata;
+  console.log(userdata);
   const data1 = async () => {
     const response = await fetch(
       `https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview/userdata`,
