@@ -443,7 +443,7 @@ const OTPVerification = () => {
   const [resending, setResending] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-
+  const [userdata, setUserData] = useState([]);
   const inputRefs = useRef([]);
   const initialized = useRef(false);
 
@@ -575,6 +575,22 @@ const OTPVerification = () => {
   };
 
   const handleSubmit = async () => {
+    //userdata|
+    const info1 = await fetch(
+      "https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview/userdata",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+      },
+    );
+
+    if (info1.ok) {
+      console.log("no response get ");
+    }
+    setUserData(info1.data);
     const enteredOTP = otp.join("");
 
     if (!otpSent || isExpired) {
@@ -617,6 +633,7 @@ const OTPVerification = () => {
         state: {
           email,
           verified: true,
+          userdata: userdata,
         },
       });
     } catch (err) {
@@ -637,7 +654,7 @@ const OTPVerification = () => {
       setResending(false);
     }
   };
-
+  console.log(userdata);
   return (
     <div className="min-h-screen bg-[#f4f7ff] px-4 py-8">
       <nav className="mx-auto flex max-w-7xl items-center justify-between">
