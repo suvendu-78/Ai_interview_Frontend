@@ -1,7 +1,7 @@
 import React from "react";
 import { Award, TrendingUp } from "lucide-react";
 import Sidebar from "./sidebar.jsx";
-
+// /EvaluateInterview
 const Performance = ({ onLogout }) => {
   return (
     <div className="min-h-screen bg-[#f8f9fc]">

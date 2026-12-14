@@ -1,5 +1,4 @@
-// import React from "react";
-// import { useEffect, useState } from "react";
+// import React, { useEffect, useState } from "react";
 // import { NavLink, useLocation } from "react-router-dom";
 // import Sidebar from "./sidebar.jsx";
 
@@ -21,7 +20,7 @@
 // } from "lucide-react";
 
 // const Dashboard = ({
-//   user,
+//   user: initialUser,
 //   stats,
 //   interviews = [],
 //   progress = [],
@@ -29,31 +28,79 @@
 //   onStartInterview,
 //   onLogout,
 // }) => {
-//   const [info, setInfo] = useState([]);
-//   const [user, setUser] = useState();
+//   const [info, setInfo] = useState(initialUser || null);
+//   const [loading, setLoading] = useState(true);
+//   const [error, setError] = useState("");
+
 //   const location = useLocation();
-//   const email = location?.state?.email;
+
+//   const email = location?.state?.email || initialUser?.email;
 //   const userdata = location?.state?.userdata;
 
-//   setUser(userdata);
-//   console.log(user);
-//   const data1 = async () => {
-//     const response = await fetch(
-//       `https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview/userdata`,
-//       {
-//         method: "POST",
-//         headers: {
-//           "Content-Type": "application/json",
-//         },
-//         body: JSON.stringify({ email }),
-//       },
-//     );
-//     setInfo(response);
-//   };
+//   // FETCH USER DATA
 //   useEffect(() => {
+//     let isMounted = true;
+
+//     const data1 = async () => {
+//       try {
+//         if (!email) {
+//           throw new Error("User email not found");
+//         }
+
+//         setLoading(true);
+//         setError("");
+
+//         const response = await fetch(
+//           "https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview/userdata",
+//           {
+//             method: "POST",
+//             headers: {
+//               "Content-Type": "application/json",
+//             },
+//             body: JSON.stringify({ email }),
+//           },
+//         );
+
+//         if (!response.ok) {
+//           throw new Error(`Failed to fetch user data: ${response.status}`);
+//         }
+
+//         const result = await response.json();
+
+//         console.log("User API Response:", result);
+
+//         if (isMounted) {
+//           // Adjust this according to your backend response.
+//           const fetchedUser = result?.user || result?.data || result;
+
+//           setInfo(fetchedUser);
+//         }
+//       } catch (err) {
+//         console.error("User data error:", err);
+
+//         if (isMounted) {
+//           setError(err.message);
+//         }
+//       } finally {
+//         if (isMounted) {
+//           setLoading(false);
+//         }
+//       }
+//     };
+
 //     data1();
-//   }, []);
-//   console.log(info);
+
+//     return () => {
+//       isMounted = false;
+//     };
+//   }, [email]);
+
+//   // USE FETCHED USER DATA
+//   const user = info || userdata || initialUser || {};
+
+//   const displayName = user?.fullName || "Your Account";
+
+//   // FORMAT DATE
 //   const formatDate = (date) => {
 //     if (!date) return "Date unavailable";
 
@@ -70,6 +117,7 @@
 //     });
 //   };
 
+//   // FORMAT TIME
 //   const formatTime = (date) => {
 //     if (!date) return "";
 
@@ -85,6 +133,7 @@
 //     });
 //   };
 
+//   // GET INITIALS
 //   const getInitials = (name) => {
 //     if (!name) return "U";
 
@@ -97,6 +146,7 @@
 //       .toUpperCase();
 //   };
 
+//   // PROGRESS CHART
 //   const chartPoints = progress
 //     .map((item, index) => {
 //       const score = Number(item.score);
@@ -112,8 +162,6 @@
 //     })
 //     .filter(Boolean)
 //     .join(" ");
-
-//   const displayName = user?.fullName || "Your Account";
 
 //   return (
 //     <div className="min-h-screen bg-[#f8f9fc] text-slate-900">
@@ -175,6 +223,20 @@
 
 //           {/* PAGE CONTENT */}
 //           <div className="p-5 md:p-8">
+//             {/* LOADING */}
+//             {loading && (
+//               <div className="mb-5 text-sm text-blue-600">
+//                 Loading your profile...
+//               </div>
+//             )}
+
+//             {/* ERROR */}
+//             {error && (
+//               <div className="mb-5 bg-red-50 border border-red-200 text-red-600 p-3 rounded-lg text-sm">
+//                 {error}
+//               </div>
+//             )}
+
 //             {/* WELCOME */}
 //             <section className="mb-8">
 //               <p className="text-slate-500 text-sm mb-1">Welcome back,</p>
@@ -310,6 +372,7 @@
 //                               <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
 //                                 <Clock size={13} />
 //                                 {formatDate(interview.createdAt)}
+
 //                                 {formatTime(interview.createdAt) &&
 //                                   ` · ${formatTime(interview.createdAt)}`}
 //                               </p>
@@ -469,7 +532,7 @@
 // export default Dashboard;
 
 import React, { useEffect, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import Sidebar from "./sidebar.jsx";
 
 import {
@@ -486,11 +549,13 @@ import {
   Mail,
   CalendarDays,
   CirclePlay,
-  Menu,
+  LoaderCircle,
 } from "lucide-react";
 
+const API =
+  "https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview";
+
 const Dashboard = ({
-  user: initialUser,
   stats,
   interviews = [],
   progress = [],
@@ -498,58 +563,61 @@ const Dashboard = ({
   onStartInterview,
   onLogout,
 }) => {
-  const [info, setInfo] = useState(initialUser || null);
+  const navigate = useNavigate();
+
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const location = useLocation();
-
-  const email = location?.state?.email || initialUser?.email;
-  const userdata = location?.state?.userdata;
-
-  // FETCH USER DATA
+  // FETCH AUTHENTICATED USER
   useEffect(() => {
     let isMounted = true;
 
-    const data1 = async () => {
+    const fetchUser = async () => {
       try {
-        if (!email) {
-          throw new Error("User email not found");
-        }
-
         setLoading(true);
         setError("");
 
-        const response = await fetch(
-          "https://ai-intreview-evaluate-beta.vercel.app/api/v1/mock_interview/userdata",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ email }),
+        const response = await fetch(`${API}/checkAuth`, {
+          method: "GET",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
           },
-        );
+        });
 
-        if (!response.ok) {
-          throw new Error(`Failed to fetch user data: ${response.status}`);
+        // Session expired or user not authenticated
+        if (response.status === 401 || response.status === 403) {
+          navigate("/login", { replace: true });
+          return;
         }
 
         const result = await response.json();
 
-        console.log("User API Response:", result);
+        if (!response.ok || result.success === false) {
+          throw new Error(result.message || "Unable to fetch user details");
+        }
+
+        // Handle different common API response structures
+        const fetchedUser =
+          result?.user ||
+          result?.data?.user ||
+          result?.data ||
+          result?.userdata ||
+          null;
+
+        if (!fetchedUser || typeof fetchedUser !== "object") {
+          throw new Error("User data not found in server response");
+        }
 
         if (isMounted) {
-          // Adjust this according to your backend response.
-          const fetchedUser = result?.user || result?.data || result;
-
-          setInfo(fetchedUser);
+          setUser(fetchedUser);
         }
       } catch (err) {
-        console.error("User data error:", err);
+        console.error("Dashboard user fetch error:", err);
 
         if (isMounted) {
-          setError(err.message);
+          setError(err.message || "Something went wrong");
         }
       } finally {
         if (isMounted) {
@@ -558,17 +626,12 @@ const Dashboard = ({
       }
     };
 
-    data1();
+    fetchUser();
 
     return () => {
       isMounted = false;
     };
-  }, [email]);
-
-  // USE FETCHED USER DATA
-  const user = info || userdata || initialUser || {};
-
-  const displayName = user?.fullName || "Your Account";
+  }, [navigate]);
 
   // FORMAT DATE
   const formatDate = (date) => {
@@ -633,6 +696,56 @@ const Dashboard = ({
     .filter(Boolean)
     .join(" ");
 
+  // FULL PAGE LOADING
+  if (loading) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#f8f9fc]">
+        <LoaderCircle size={48} className="animate-spin text-blue-600" />
+
+        <h2 className="mt-5 text-lg font-semibold text-slate-800">
+          Loading your dashboard...
+        </h2>
+
+        <p className="mt-2 text-sm text-slate-500">
+          Fetching your account information. Please wait.
+        </p>
+      </div>
+    );
+  }
+
+  // ERROR SCREEN
+  if (error || !user) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#f8f9fc] px-5">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center max-w-md w-full">
+          <h2 className="text-xl font-bold text-red-600">
+            Unable to load your account
+          </h2>
+
+          <p className="mt-3 text-sm text-red-500">
+            {error || "User information is unavailable."}
+          </p>
+
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-5 rounded-lg bg-blue-600 px-6 py-3 text-white font-semibold hover:bg-blue-700"
+          >
+            Try Again
+          </button>
+
+          <button
+            onClick={() => navigate("/login", { replace: true })}
+            className="mt-3 block w-full text-sm text-slate-600 hover:text-blue-600"
+          >
+            Back to Login
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const displayName = user?.fullName || "Your Account";
+
   return (
     <div className="min-h-screen bg-[#f8f9fc] text-slate-900">
       <div className="flex min-h-screen">
@@ -644,10 +757,6 @@ const Dashboard = ({
           {/* TOPBAR */}
           <header className="h-[80px] bg-white border-b border-slate-200 px-5 md:px-8 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 w-full max-w-[480px]">
-              <button className="lg:hidden text-slate-600">
-                <Menu size={23} />
-              </button>
-
               <div className="relative w-full">
                 <Search
                   size={19}
@@ -693,20 +802,6 @@ const Dashboard = ({
 
           {/* PAGE CONTENT */}
           <div className="p-5 md:p-8">
-            {/* LOADING */}
-            {loading && (
-              <div className="mb-5 text-sm text-blue-600">
-                Loading your profile...
-              </div>
-            )}
-
-            {/* ERROR */}
-            {error && (
-              <div className="mb-5 bg-red-50 border border-red-200 text-red-600 p-3 rounded-lg text-sm">
-                {error}
-              </div>
-            )}
-
             {/* WELCOME */}
             <section className="mb-8">
               <p className="text-slate-500 text-sm mb-1">Welcome back,</p>
@@ -842,7 +937,6 @@ const Dashboard = ({
                               <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
                                 <Clock size={13} />
                                 {formatDate(interview.createdAt)}
-
                                 {formatTime(interview.createdAt) &&
                                   ` · ${formatTime(interview.createdAt)}`}
                               </p>
@@ -899,7 +993,7 @@ const Dashboard = ({
                     </div>
 
                     <div className="flex-1 w-full">
-                      {progress.length > 0 ? (
+                      {chartPoints ? (
                         <svg
                           viewBox="0 0 300 120"
                           className="w-full h-32 overflow-visible"
